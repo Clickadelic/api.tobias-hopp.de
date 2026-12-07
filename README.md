@@ -29,6 +29,20 @@ is needed.
 php artisan test
 ```
 
+For the local Docker devstack, explicitly select the in-memory test database:
+
+```powershell
+docker exec -e APP_ENV=testing -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e DB_URL= th-devstack-api php artisan test --compact
+```
+
+Feature tests refuse to run unless the application uses the testing environment
+and an in-memory SQLite database. This protects the development database from
+database-refresh tests.
+
+Administrators can open or close self-registration from the dashboard settings.
+Registration defaults to open when the setting has not yet been saved; closing it
+does not prevent administrators from creating users.
+
 ### Windows: SSL Certificate Fix
 
 PHP on Windows ships without a CA bundle, which causes `cURL error 60` for
