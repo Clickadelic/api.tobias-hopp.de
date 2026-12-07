@@ -2,21 +2,21 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\DashboardSetting;
+use Illuminate\Database\Seeder;
 
 class DashboardSettingsSeeder extends Seeder
 {
-	public function run(): void
-	{
-		DashboardSetting::updateOrCreate(
-			['slug' => 'registration_enabled'],
-			[
-				'name' => 'Registrierung aktiviert',
-				'group' => 'authentication',
-				'type' => 'boolean',
-				'value' => true,
-			]
-		);
-	}
+    public function run(): void
+    {
+        DashboardSetting::firstOrCreate(
+            ['slug' => 'registration_enabled'],
+            [
+                'name' => 'Registrierung aktiviert',
+                'group' => 'authentication',
+                'type' => 'boolean',
+                'value' => true,
+            ]
+        );
+    }
 }
