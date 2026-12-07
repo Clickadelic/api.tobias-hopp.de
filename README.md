@@ -43,6 +43,13 @@ Administrators can open or close self-registration from the dashboard settings.
 Registration defaults to open when the setting has not yet been saved; closing it
 does not prevent administrators from creating users.
 
+### Profile images
+
+Verified users can upload a JPEG, PNG, or WebP profile image of up to 2 MB.
+Images are public; uploading another replaces the previous image. PHP's
+`upload_max_filesize` must be at least `2M` and `post_max_size` must allow
+the image plus multipart overhead. Apply the media UUID migration before use.
+
 ### Windows: SSL Certificate Fix
 
 PHP on Windows ships without a CA bundle, which causes `cURL error 60` for

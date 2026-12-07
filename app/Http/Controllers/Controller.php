@@ -23,6 +23,7 @@ use OpenApi\Attributes as OA;
 		new OA\Property(property: "email", type: "string", format: "email", example: "jane@example.com"),
 		new OA\Property(property: "email_verified_at", type: "string", format: "date-time", nullable: true),
 		new OA\Property(property: "roles", type: "array", items: new OA\Items(type: "string"), example: ["user"]),
+		new OA\Property(property: "profile_image_url", type: "string", format: "uri", nullable: true),
 	]
 )]
 #[OA\Schema(

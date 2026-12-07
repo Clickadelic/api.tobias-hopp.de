@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ContactSubmissionController;
 use App\Http\Controllers\Api\DashboardSettingsController;
 use App\Http\Controllers\Api\MonitorController;
+use App\Http\Controllers\Api\ProfileImageController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\TeamInvitationController;
 use App\Http\Controllers\Api\TeamMemberController;
@@ -44,6 +45,7 @@ Route::prefix('auth')->group(function () {
 Route::prefix('v1')->group(function () {
 
     // Public
+    Route::get('profile-images/{media}', [ProfileImageController::class, 'show'])->name('profile-images.show');
     Route::post('contact-submissions', [ContactSubmissionController::class, 'store'])
         ->middleware('throttle:10,1');
 
@@ -56,9 +58,10 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'verified'])->group(function () {
 
         Route::get('me', function (Request $request) {
-            return response()->json((new UserResource($request->user()))->resolve($request));
+            return response()->json((new UserResource($request->user()->load('profileImage')))->resolve($request));
         });
 
+        Route::post('me/profile-image', [ProfileImageController::class, 'store']);
         Route::get('monitor/nextcloud', [MonitorController::class, 'status']);
 
         // Teams
