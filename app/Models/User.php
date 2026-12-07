@@ -16,64 +16,65 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, HasUuids, Notifiable;
+	/** @use HasFactory<UserFactory> */
+	use HasApiTokens, HasFactory, HasRoles, HasUuids, Notifiable;
 
-    public $incrementing = false;
+	public $incrementing = false;
 
-    protected $keyType = 'string';
+	protected $keyType = 'string';
 
-    protected string $guard_name = 'web';
+	protected string $guard_name = 'web';
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-    ];
+	/**
+	 * The attributes that are mass assignable.
+	 *
+	 * @var list<string>
+	 */
+	protected $fillable = [
+		'name',
+		'email',
+		'password',
+		'profile_image'
+	];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
+	/**
+	 * The attributes that should be hidden for serialization.
+	 *
+	 * @var list<string>
+	 */
+	protected $hidden = [
+		'password',
+		'remember_token',
+	];
 
-    public function teams(): BelongsToMany
-    {
-        return $this->belongsToMany(Team::class)->withPivot('role')->withTimestamps();
-    }
+	public function teams(): BelongsToMany
+	{
+		return $this->belongsToMany(Team::class)->withPivot('role')->withTimestamps();
+	}
 
-    /**
-     * Send a password reset notification to the user.
-     */
-    public function sendPasswordResetNotification($token, $appUrl = null): void
-    {
-        $this->notify(new ResetPasswordNotification($token, $appUrl));
-    }
+	/**
+	 * Send a password reset notification to the user.
+	 */
+	public function sendPasswordResetNotification($token, $appUrl = null): void
+	{
+		$this->notify(new ResetPasswordNotification($token, $appUrl));
+	}
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
-    }
+	/**
+	 * Get the attributes that should be cast.
+	 *
+	 * @return array<string, string>
+	 */
+	protected function casts(): array
+	{
+		return [
+			'email_verified_at' => 'datetime',
+			'password' => 'hashed',
+		];
+	}
 
-    public function profileImage(): MorphOne
-    {
-        return $this->morphOne(Media::class, 'mediable');
-    }
+	public function profileImage(): MorphOne
+	{
+		return $this->morphOne(Media::class, 'mediable');
+	}
 }
