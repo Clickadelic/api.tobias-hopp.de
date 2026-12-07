@@ -54,6 +54,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('throttle:60,1')->group(function () {
         Route::get('unsplash/image/general', [BackgroundImageController::class, 'general']);
         Route::get('unsplash/image/seasonal', [BackgroundImageController::class, 'seasonal']);
+        Route::get('unsplash/image/dashboard', [BackgroundImageController::class, 'dashboard']);
     });
 
     // Authenticated
@@ -91,6 +92,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('role:admin')->group(function () {
             Route::get('dashboard-settings/registration', [DashboardSettingsController::class, 'show']);
             Route::patch('dashboard-settings/registration', [DashboardSettingsController::class, 'update']);
+            Route::get('dashboard-settings/unsplash-collections', [DashboardSettingsController::class, 'showUnsplashCollections']);
+            Route::patch('dashboard-settings/unsplash-collections', [DashboardSettingsController::class, 'updateUnsplashCollections']);
             Route::apiResource('contact-submissions', ContactSubmissionController::class)
                 ->except(['store']);
 

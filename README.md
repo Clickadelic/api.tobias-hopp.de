@@ -50,6 +50,11 @@ Administrators can open or close self-registration from the dashboard settings.
 Registration defaults to open when the setting has not yet been saved; closing it
 does not prevent administrators from creating users.
 
+Administrators can also set up to 20 comma-separated Unsplash collection IDs
+for dashboard backgrounds. These override the seasonal collections for the
+dashboard; clearing the list restores seasonal defaults. Reload the dashboard
+to see a newly selected background. Other Unsplash endpoints are unaffected.
+
 ### Profile images
 
 Verified users can upload a JPEG, PNG, or WebP profile image of up to 2 MB.
@@ -95,20 +100,29 @@ outbound HTTPS. Fix it once per machine:
 | ------ | --------------------------------- | --------------------------------------------------------------------- |
 | GET    | `/api/v1/unsplash/image/general`  | Random photo from configured collections (redirect or JSON)           |
 | GET    | `/api/v1/unsplash/image/seasonal` | Random photo for the current (or specified) season (redirect or JSON) |
+| GET    | `/api/v1/unsplash/image/dashboard` | Dashboard-selected collections, or seasonal defaults (redirect or JSON) |
 
 ### Query Parameters
 
-Both endpoints support:
+The general endpoint accepts:
 
 - `collections=ID1,ID2` — comma-separated collection override
 - `collection_ids[]=ID1` — array form
 - `collection_id=ID1` — single ID
+
+All three endpoints support:
+
 - `response=redirect|json` — response mode (default: `redirect`)
 - `variant=regular|full|raw|small|thumb` — image size variant
 - `strategy=random|daily` — caching strategy
-- `w`, `h`, `q`, `fit` — Unsplash image transform parameters The `/seasonal`
-  endpoint additionally accepts:
+- `w`, `h`, `q`, `fit` — Unsplash image transform parameters
+
+The seasonal and dashboard endpoints additionally accept:
+
 - `season=spring|summer|autumn|winter|fall` — override auto-detected season
+
+Dashboard collection IDs are managed by administrators through `GET` and
+`PATCH /api/v1/dashboard-settings/unsplash-collections`.
 
 ### Required Environment Variables
 

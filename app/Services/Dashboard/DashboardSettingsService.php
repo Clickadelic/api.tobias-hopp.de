@@ -18,7 +18,11 @@ class DashboardSettingsService
         $setting = DashboardSetting::firstOrNew(['slug' => $key]);
         if (! $setting->exists) {
             $setting->name = $key;
-            $setting->type = is_bool($value) ? 'boolean' : 'string';
+            $setting->type = match (true) {
+                is_bool($value) => 'boolean',
+                is_array($value) => 'json',
+                default => 'string',
+            };
         }
         $setting->value = $value;
         $setting->save();

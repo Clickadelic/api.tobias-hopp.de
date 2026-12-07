@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\Season;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FetchUnsplashImagesRequest;
+use App\Services\Dashboard\DashboardSettingsService;
 use App\Services\Unsplash\UnsplashImageService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -134,6 +135,41 @@ class BackgroundImageController extends Controller
 	)]
 	public function seasonal(Request $request, UnsplashImageService $service): RedirectResponse|JsonResponse
 	{
+		return $this->seasonalImage($request, $service, []);
+	}
+
+	#[OA\Get(
+		path: "/api/v1/unsplash/image/dashboard",
+		summary: "Fetch a dashboard background image",
+		description: "Uses the dashboard collection IDs when set, otherwise the seasonal collection. Supports the seasonal endpoint's image and caching parameters.",
+		parameters: [
+			new OA\Parameter(name: "season", in: "query", description: "Season to use ('fall' is accepted as autumn). Defaults to the current season.", schema: new OA\Schema(type: "string", enum: ["spring", "summer", "autumn", "winter"])),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashVariant"),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashStrategy"),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashResponse"),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashWidth"),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashHeight"),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashQuality"),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashFit"),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashCacheTtl"),
+			new OA\Parameter(ref: "#/components/parameters/UnsplashTimezone"),
+		],
+		tags: ["Unsplash Images"],
+		responses: [
+			new OA\Response(response: 200, description: "Image URL, photo data and season (response=json)", content: new OA\JsonContent(ref: "#/components/schemas/UnsplashImageResponse")),
+			new OA\Response(response: 302, description: "Redirect to the image (response=redirect, default)"),
+			new OA\Response(response: 422, description: "No seasonal collection configured"),
+			new OA\Response(response: 429, description: "Too many requests"),
+			new OA\Response(response: 502, description: "Unsplash request failed"),
+		]
+	)]
+	public function dashboard(Request $request, UnsplashImageService $service, DashboardSettingsService $settings): RedirectResponse|JsonResponse
+	{
+		return $this->seasonalImage($request, $service, $settings->get('unsplash_collection_ids', []));
+	}
+
+	private function seasonalImage(Request $request, UnsplashImageService $service, array $collectionIds): RedirectResponse|JsonResponse
+	{
 		$seasonParam = strtolower((string) $request->query('season', ''));
 		if ($seasonParam === 'fall') {
 			$seasonParam = 'autumn';
@@ -143,9 +179,14 @@ class BackgroundImageController extends Controller
 			? Season::from($seasonParam)
 			: Season::current();
 
-		$collectionId = $seasonEnum->collectionId();
-		if (blank($collectionId)) {
-			return response()->json(['message' => "No seasonal collection configured for '{$seasonEnum->value}'."], 422);
+		$cacheCollections = $collectionIds;
+		if ($collectionIds === []) {
+			$collectionId = $seasonEnum->collectionId();
+			if (blank($collectionId)) {
+				return response()->json(['message' => "No seasonal collection configured for '{$seasonEnum->value}'."], 422);
+			}
+			$collectionIds = [$collectionId];
+			$cacheCollections = $collectionId;
 		}
 
 		$season = $seasonEnum->value;
@@ -165,14 +206,14 @@ class BackgroundImageController extends Controller
 		$ttl = (int) $request->query('cache_ttl', 0);
 		if ($strategy === 'daily') {
 			$today = CarbonImmutable::now($tz)->format('Y-m-d');
-			$cacheKey = 'bg:seasonal:daily:' . $season . ':' . $today . ':' . md5(json_encode([$collectionId, $variant, $transforms]));
+			$cacheKey = 'bg:seasonal:daily:' . $season . ':' . $today . ':' . md5(json_encode([$cacheCollections, $variant, $transforms]));
 			$ttl = $ttl > 0 ? $ttl : 86400;
 		} elseif ($ttl > 0) {
-			$cacheKey = 'bg:seasonal:random:' . $season . ':' . md5(json_encode([$collectionId, $variant, $transforms]));
+			$cacheKey = 'bg:seasonal:random:' . $season . ':' . md5(json_encode([$cacheCollections, $variant, $transforms]));
 		}
 
 		try {
-			$photo = $service->getRandomPhotoFromCollections([$collectionId], [], $cacheKey, $ttl);
+			$photo = $service->getRandomPhotoFromCollections($collectionIds, [], $cacheKey, $ttl);
 			$service->registerDownload($photo['id']);
 			$url = $service->buildVariantUrl($photo, $variant, $transforms);
 
