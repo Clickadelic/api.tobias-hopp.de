@@ -29,10 +29,17 @@ is needed.
 php artisan test
 ```
 
-For the local Docker devstack, explicitly select the in-memory test database:
+For the local Docker devstack, run tests in a disposable, network-isolated
+container instead of the running development container. From the API directory:
 
 ```powershell
-docker exec -e APP_ENV=testing -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e DB_URL= th-devstack-api php artisan test --compact
+docker run --rm --network none `
+  --mount "type=bind,source=$($PWD.Path),target=/app" `
+  --mount "type=volume,source=devstacktobias-hoppde_devstack_api_vendor,target=/app/vendor" `
+  --mount "type=tmpfs,destination=/app/storage/framework/testing" `
+  --workdir /app --entrypoint php `
+  -e APP_ENV=testing -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e DB_URL= `
+  devstacktobias-hoppde-api:latest artisan test --compact
 ```
 
 Feature tests refuse to run unless the application uses the testing environment
@@ -49,6 +56,21 @@ Verified users can upload a JPEG, PNG, or WebP profile image of up to 2 MB.
 Images are public; uploading another replaces the previous image. PHP's
 `upload_max_filesize` must be at least `2M` and `post_max_size` must allow
 the image plus multipart overhead. Apply the media UUID migration before use.
+
+### Profile details
+
+Verified users can update their name and up to 20 social links via
+`PATCH /api/v1/me`. Each link has a custom `name` and an HTTP(S) `url`.
+The request replaces the complete list; send an empty array to remove all links.
+Social links and pending email are returned only to the account owner.
+
+To request an email change, send `email` and `current_password` to
+`POST /api/v1/me/email-change`. The existing email remains active until the
+new address is confirmed using the emailed link. The link expires after one
+hour and is invalidated by a new request or a password change. If the address
+has been taken before confirmation, submit a new request with another address.
+Mail delivery must be configured; if sending fails, retry the request.
+Apply the profile details migration before using these features.
 
 ### Windows: SSL Certificate Fix
 

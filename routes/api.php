@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ContactSubmissionController;
 use App\Http\Controllers\Api\DashboardSettingsController;
 use App\Http\Controllers\Api\MonitorController;
+use App\Http\Controllers\Api\PendingEmailController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProfileImageController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\TeamInvitationController;
@@ -62,6 +64,8 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::post('me/profile-image', [ProfileImageController::class, 'store']);
+        Route::patch('me', [ProfileController::class, 'update']);
+        Route::post('me/email-change', [PendingEmailController::class, 'store'])->middleware('throttle:6,1');
         Route::get('monitor/nextcloud', [MonitorController::class, 'status']);
 
         // Teams

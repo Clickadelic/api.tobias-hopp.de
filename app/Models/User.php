@@ -45,6 +45,9 @@ class User extends Authenticatable implements MustVerifyEmail
 	protected $hidden = [
 		'password',
 		'remember_token',
+		'social_links',
+		'pending_email',
+		'pending_email_token',
 	];
 
 	public function teams(): BelongsToMany
@@ -70,6 +73,7 @@ class User extends Authenticatable implements MustVerifyEmail
 		return [
 			'email_verified_at' => 'datetime',
 			'password' => 'hashed',
+			'social_links' => 'array',
 		];
 	}
 

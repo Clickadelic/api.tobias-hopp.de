@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Api\EmailVerificationController;
+use App\Http\Controllers\Api\PendingEmailController;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\ContactSubmissionMail;
 
@@ -20,6 +21,10 @@ Route::get('/terms-of-privacy', [PageController::class, 'termsofprivacy'])->name
 Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
 	->middleware(['signed', 'throttle:6,1'])
 	->name('verification.verify');
+
+Route::get('/email/change/{user}/{token}', [PendingEmailController::class, 'confirm'])
+	->middleware(['signed', 'throttle:6,1'])
+	->name('profile.email.confirm');
 
 // if (config('app.env') === 'local') {
 include_once __DIR__ . '/dev.php';
