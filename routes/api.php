@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BackgroundImageController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ContactSubmissionController;
+use App\Http\Controllers\Api\DashboardSettingsController;
 use App\Http\Controllers\Api\MonitorController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\TeamInvitationController;
@@ -26,53 +27,72 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('auth')->group(function () {
-	Route::post('register', [AuthController::class, 'register']);
-	Route::post('login', [AuthController::class, 'login']);
-	Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
-	Route::post('reset-password', [AuthController::class, 'resetPassword']);
-	Route::post('email/verification-notification', [AuthController::class, 'resendVerification'])
-		->middleware(['auth:sanctum', 'throttle:6,1']);
+    Route::get('registration', [DashboardSettingsController::class, 'show']);
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+    Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('reset-password', [AuthController::class, 'resetPassword']);
+    Route::post('email/verification-notification', [AuthController::class, 'resendVerification'])
+        ->middleware(['auth:sanctum', 'throttle:6,1']);
 
-	Route::middleware(['auth:sanctum', 'verified'])->group(function () {
-		Route::post('logout', [AuthController::class, 'logout']);
-		Route::post('logout-all', [AuthController::class, 'logoutAll']);
-	});
+    Route::middleware(['auth:sanctum', 'verified'])->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('logout-all', [AuthController::class, 'logoutAll']);
+    });
 });
 
 Route::prefix('v1')->group(function () {
-	Route::apiResource('contact-submissions', ContactSubmissionController::class)->only(['store']);
-	Route::post('contact-submissions', [ContactSubmissionController::class, 'store']);
 
-	Route::middleware('throttle:60,1')->group(function () {
-		Route::get('unsplash/image/general', [BackgroundImageController::class, 'general']);
-		Route::get('unsplash/image/seasonal', [BackgroundImageController::class, 'seasonal']);
-	});
+    // Public
+    Route::post('contact-submissions', [ContactSubmissionController::class, 'store'])
+        ->middleware('throttle:10,1');
 
-	Route::middleware(['auth:sanctum', 'verified'])->group(function () {
-		Route::middleware('role:admin')->group(function () {
-			Route::apiResource('contact-submissions', ContactSubmissionController::class)->except(['store']);
-			Route::post('users', [AdminUserController::class, 'store']);
-			Route::get('users', [AdminUserController::class, 'index']);
-			Route::patch('users/{user}/role', [AdminUserController::class, 'updateRole']);
-			Route::delete('users/{user}', [AdminUserController::class, 'destroy']);
-		});
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('unsplash/image/general', [BackgroundImageController::class, 'general']);
+        Route::get('unsplash/image/seasonal', [BackgroundImageController::class, 'seasonal']);
+    });
 
-		Route::middleware('role:admin')->group(function () {
-			Route::apiResource('categories', CategoryController::class);
-		});
+    // Authenticated
+    Route::middleware(['auth:sanctum', 'verified'])->group(function () {
 
-		Route::get('me', function (Request $request) {
-			return response()->json((new UserResource($request->user()))->resolve($request));
-		});
-		Route::get('monitor/nextcloud', [MonitorController::class, 'status']);
-		Route::apiResource('teams', TeamController::class);
-		Route::post('team-invitations/accept', [TeamInvitationController::class, 'accept'])->middleware('throttle:10,1');
-		Route::get('teams/{team}/invitations', [TeamInvitationController::class, 'index']);
-		Route::post('teams/{team}/invitations', [TeamInvitationController::class, 'store'])->middleware('throttle:20,1');
-		Route::delete('teams/{team}/invitations/{invitation}', [TeamInvitationController::class, 'destroy']);
-		Route::post('teams/{team}/transfer-ownership', [TeamMemberController::class, 'transferOwnership']);
-		Route::patch('teams/{team}/members/{user}', [TeamMemberController::class, 'update']);
-		Route::delete('teams/{team}/members/{user}', [TeamMemberController::class, 'destroy']);
-		Route::apiResource('workspaces', WorkspaceController::class);
-	});
+        Route::get('me', function (Request $request) {
+            return response()->json((new UserResource($request->user()))->resolve($request));
+        });
+
+        Route::get('monitor/nextcloud', [MonitorController::class, 'status']);
+
+        // Teams
+        Route::apiResource('teams', TeamController::class)->except(['show']);
+        Route::get('teams/{team:slug}', [TeamController::class, 'show']);
+
+        // Route::get('teams/{team}/invitations', [TeamInvitationController::class, 'index']);
+        Route::get('teams/{team:slug}/invitations', [TeamInvitationController::class, 'index']);
+        Route::post('teams/{team:slug}/invitations', [TeamInvitationController::class, 'store'])->middleware('throttle:20,1');
+        Route::delete('teams/{team:slug}/invitations/{invitation}', [TeamInvitationController::class, 'destroy']);
+
+        Route::post('teams/{team}/transfer-ownership', [TeamMemberController::class, 'transferOwnership']);
+        Route::patch('teams/{team}/members/{user}', [TeamMemberController::class, 'update']);
+        Route::delete('teams/{team}/members/{user}', [TeamMemberController::class, 'destroy']);
+
+        Route::post('team-invitations/accept', [TeamInvitationController::class, 'accept'])
+            ->middleware('throttle:10,1');
+
+        // Workspaces
+        Route::apiResource('workspaces', WorkspaceController::class);
+
+        // Admin
+        Route::middleware('role:admin')->group(function () {
+            Route::get('dashboard-settings/registration', [DashboardSettingsController::class, 'show']);
+            Route::patch('dashboard-settings/registration', [DashboardSettingsController::class, 'update']);
+            Route::apiResource('contact-submissions', ContactSubmissionController::class)
+                ->except(['store']);
+
+            Route::apiResource('categories', CategoryController::class);
+
+            Route::post('users', [AdminUserController::class, 'store']);
+            Route::get('users', [AdminUserController::class, 'index']);
+            Route::patch('users/{user}/role', [AdminUserController::class, 'updateRole']);
+            Route::delete('users/{user}', [AdminUserController::class, 'destroy']);
+        });
+    });
 });
