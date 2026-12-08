@@ -31,7 +31,7 @@ trait GeneratesSlug
 				$slug = $base;
 				$i = 2;
 
-				while (static::where('slug', $slug)->where('id', '!=', $model->id)->exists()) {
+				while (static::where('slug', $slug)->where($model->getKeyName(), '!=', $model->getKey())->exists()) {
 					$slug = $base . '-' . $i++;
 				}
 
