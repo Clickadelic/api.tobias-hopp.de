@@ -3,7 +3,10 @@
 use App\Http\Controllers\Api\AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BackgroundImageController;
+use App\Http\Controllers\Api\BoardController;
+use App\Http\Controllers\Api\BoardListController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\CardController;
 use App\Http\Controllers\Api\ContactSubmissionController;
 use App\Http\Controllers\Api\DashboardSettingsController;
 use App\Http\Controllers\Api\MonitorController;
@@ -86,7 +89,23 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:10,1');
 
         // Workspaces
+        Route::get('workspaces/{workspace:slug}/boards', [BoardController::class, 'index']);
+        Route::post('workspaces/{workspace:slug}/boards', [BoardController::class, 'store']);
+        Route::get('workspaces/{workspace:slug}/boards/{board}', [BoardController::class, 'show'])->scopeBindings();
         Route::apiResource('workspaces', WorkspaceController::class);
+
+        Route::match(['put', 'patch'], 'boards/{board}', [BoardController::class, 'update']);
+        Route::delete('boards/{board}', [BoardController::class, 'destroy']);
+
+        Route::post('boards/{board}/lists', [BoardListController::class, 'store']);
+        Route::post('boards/{board}/lists/reorder', [BoardListController::class, 'reorder']);
+        Route::match(['put', 'patch'], 'board-lists/{boardList}', [BoardListController::class, 'update']);
+        Route::delete('board-lists/{boardList}', [BoardListController::class, 'destroy']);
+
+        Route::post('board-lists/{boardList}/cards', [CardController::class, 'store']);
+        Route::post('cards/{card}/move', [CardController::class, 'move']);
+        Route::match(['put', 'patch'], 'cards/{card}', [CardController::class, 'update']);
+        Route::delete('cards/{card}', [CardController::class, 'destroy']);
 
         // Admin
         Route::middleware('role:admin')->group(function () {
