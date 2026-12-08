@@ -70,6 +70,8 @@ class BoardListController extends Controller
 			'name' => ['sometimes', 'required', 'string', 'max:255'],
 			'position' => ['sometimes', 'integer', 'min:0', 'max:2147483647'],
 			'color' => ['sometimes', 'required', 'string', Rule::in(BoardList::COLORS)],
+		], [
+			'color.in' => 'Choose a color from the available palette.',
 		]));
 
 		return response()->json($boardList);

@@ -91,7 +91,7 @@ test('unsupported list colors return validation errors', function () {
 	$this->actingAs($owner, 'sanctum')
 		->patchJson("/api/v1/board-lists/{$list->id}", ['color' => 'chartreuse'])
 		->assertUnprocessable()
-		->assertJsonPath('errors.color.0', 'The selected color is invalid.');
+		->assertJsonPath('errors.color.0', 'Choose a color from the available palette.');
 
 	$this->assertDatabaseHas('board_lists', [
 		'id' => $list->id,
