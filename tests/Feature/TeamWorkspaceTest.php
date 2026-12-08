@@ -56,6 +56,17 @@ test('workspace listing only includes workspaces of own teams', function () {
 		->assertJsonPath('data.0.uuid', $mine->uuid);
 });
 
+test('members can rename a workspace and its slug follows the name', function () {
+	$user = User::factory()->create();
+	$workspace = Workspace::create(['team_id' => teamFor($user)->id, 'name' => 'Old Name']);
+
+	$this->actingAs($user, 'sanctum')
+		->putJson("/api/v1/workspaces/{$workspace->uuid}", ['name' => 'New Name'])
+		->assertOk()
+		->assertJsonPath('name', 'New Name')
+		->assertJsonPath('slug', 'new-name');
+});
+
 test('non-members cannot view, update or delete a workspace', function () {
 	$workspace = Workspace::create(['team_id' => teamFor(User::factory()->create())->id, 'name' => 'Secret']);
 	$outsider = User::factory()->create();
