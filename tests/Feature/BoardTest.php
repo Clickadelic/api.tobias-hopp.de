@@ -53,11 +53,64 @@ test('team members can create lists in their boards', function () {
 		->postJson("/api/v1/boards/{$board->id}/lists", ['name' => 'To do'])
 		->assertCreated()
 		->assertJsonPath('name', 'To do')
+		->assertJsonPath('color', 'slate')
 		->assertJsonPath('board_id', $board->id);
 
 	$this->assertDatabaseHas('board_lists', [
 		'board_id' => $board->id,
 		'name' => 'To do',
+		'color' => 'slate',
+	]);
+});
+
+test('team members can update the color of lists', function () {
+	$owner = User::factory()->create();
+	$member = User::factory()->create();
+	$workspace = workspaceForBoardTest($owner);
+	$workspace->team->users()->attach($member->getKey(), ['role' => Team::ROLE_MEMBER]);
+	$board = $workspace->boards()->create(['name' => 'Product roadmap']);
+	$list = $board->lists()->create(['name' => 'To do']);
+
+	$this->actingAs($member, 'sanctum')
+		->patchJson("/api/v1/board-lists/{$list->id}", ['color' => 'blue'])
+		->assertOk()
+		->assertJsonPath('color', 'blue');
+
+	$this->assertDatabaseHas('board_lists', [
+		'id' => $list->id,
+		'color' => 'blue',
+	]);
+});
+
+test('unsupported list colors return validation errors', function () {
+	$owner = User::factory()->create();
+	$workspace = workspaceForBoardTest($owner);
+	$board = $workspace->boards()->create(['name' => 'Product roadmap']);
+	$list = $board->lists()->create(['name' => 'To do']);
+
+	$this->actingAs($owner, 'sanctum')
+		->patchJson("/api/v1/board-lists/{$list->id}", ['color' => 'chartreuse'])
+		->assertUnprocessable()
+		->assertJsonPath('errors.color.0', 'The selected color is invalid.');
+
+	$this->assertDatabaseHas('board_lists', [
+		'id' => $list->id,
+		'color' => 'slate',
+	]);
+});
+
+test('users outside the workspace team cannot change list colors', function () {
+	$workspace = workspaceForBoardTest(User::factory()->create());
+	$board = $workspace->boards()->create(['name' => 'Private roadmap']);
+	$list = $board->lists()->create(['name' => 'To do']);
+
+	$this->actingAs(User::factory()->create(), 'sanctum')
+		->patchJson("/api/v1/board-lists/{$list->id}", ['color' => 'blue'])
+		->assertForbidden();
+
+	$this->assertDatabaseHas('board_lists', [
+		'id' => $list->id,
+		'color' => 'slate',
 	]);
 });
 
@@ -191,6 +244,7 @@ test('board details include lists and cards in position order', function () {
 	$board = $workspace->boards()->create(['name' => 'Product roadmap']);
 	$firstList = $board->lists()->create(['name' => 'Doing', 'position' => 1]);
 	$secondList = $board->lists()->create(['name' => 'To do', 'position' => 0]);
+	$firstList->update(['color' => 'blue']);
 	$firstList->cards()->create(['title' => 'Ship API', 'position' => 1]);
 	$secondList->cards()->create(['title' => 'Write tests', 'position' => 0]);
 
@@ -198,8 +252,10 @@ test('board details include lists and cards in position order', function () {
 		->getJson("/api/v1/workspaces/{$workspace->slug}/boards/{$board->id}")
 		->assertOk()
 		->assertJsonPath('lists.0.name', 'To do')
+		->assertJsonPath('lists.0.color', 'slate')
 		->assertJsonPath('lists.0.cards.0.title', 'Write tests')
 		->assertJsonPath('lists.1.name', 'Doing')
+		->assertJsonPath('lists.1.color', 'blue')
 		->assertJsonPath('lists.1.cards.0.title', 'Ship API');
 });
 

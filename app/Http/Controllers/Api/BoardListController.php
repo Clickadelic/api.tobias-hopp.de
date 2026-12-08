@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class BoardListController extends Controller
@@ -68,6 +69,7 @@ class BoardListController extends Controller
 		$boardList->update($request->validate([
 			'name' => ['sometimes', 'required', 'string', 'max:255'],
 			'position' => ['sometimes', 'integer', 'min:0', 'max:2147483647'],
+			'color' => ['sometimes', 'required', 'string', Rule::in(BoardList::COLORS)],
 		]));
 
 		return response()->json($boardList);
