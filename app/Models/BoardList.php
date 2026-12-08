@@ -12,10 +12,30 @@ class BoardList extends Model
 {
 	use HasFactory, HasUuids;
 
+	public const DEFAULT_COLOR = 'slate';
+
+	public const COLORS = [
+		'slate',
+		'red',
+		'orange',
+		'amber',
+		'green',
+		'teal',
+		'blue',
+		'indigo',
+		'violet',
+		'pink',
+	];
+
+	protected $attributes = [
+		'color' => self::DEFAULT_COLOR,
+	];
+
 	protected $fillable = [
 		'board_id',
 		'name',
 		'position',
+		'color',
 	];
 
 	public function board(): BelongsTo
