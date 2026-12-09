@@ -123,6 +123,7 @@ class CardController extends Controller
 		$data = $request->validate([
 			'title' => ['sometimes', 'required', 'string', 'max:255'],
 			'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+			'is_completed' => ['sometimes', 'required', 'boolean'],
 		]);
 
 		$card->update($data);
