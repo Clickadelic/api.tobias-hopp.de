@@ -202,12 +202,57 @@ test('team members can create cards in their board lists', function () {
 		->postJson("/api/v1/board-lists/{$list->id}/cards", ['title' => 'Ship API'])
 		->assertCreated()
 		->assertJsonPath('title', 'Ship API')
+		->assertJsonPath('is_completed', false)
 		->assertJsonPath('board_list_id', $list->id);
 
 	$this->assertDatabaseHas('cards', [
 		'board_list_id' => $list->id,
 		'title' => 'Ship API',
 	]);
+});
+
+test('team members can mark cards complete and incomplete', function () {
+	$owner = User::factory()->create();
+	$member = User::factory()->create();
+	$workspace = workspaceForBoardTest($owner);
+	$workspace->team->users()->attach($member->getKey(), ['role' => Team::ROLE_MEMBER]);
+	$board = $workspace->boards()->create(['name' => 'Product roadmap']);
+	$list = $board->lists()->create(['name' => 'To do']);
+	$card = $list->cards()->create(['title' => 'Ship API']);
+
+	$this->actingAs($member, 'sanctum')
+		->patchJson("/api/v1/cards/{$card->id}", ['is_completed' => true])
+		->assertOk()
+		->assertJsonPath('is_completed', true);
+
+	$this->getJson("/api/v1/workspaces/{$workspace->slug}/boards/{$board->id}")
+		->assertOk()
+		->assertJsonPath('lists.0.cards.0.is_completed', true);
+
+	$this->patchJson("/api/v1/cards/{$card->id}", ['is_completed' => false])
+		->assertOk()
+		->assertJsonPath('is_completed', false);
+
+	$this->assertDatabaseHas('cards', ['id' => $card->id, 'is_completed' => false]);
+});
+
+test('card completion must be a boolean and cannot be changed by outsiders', function () {
+	$owner = User::factory()->create();
+	$workspace = workspaceForBoardTest($owner);
+	$board = $workspace->boards()->create(['name' => 'Product roadmap']);
+	$list = $board->lists()->create(['name' => 'To do']);
+	$card = $list->cards()->create(['title' => 'Ship API']);
+
+	$this->actingAs($owner, 'sanctum')
+		->patchJson("/api/v1/cards/{$card->id}", ['is_completed' => 'yes'])
+		->assertUnprocessable()
+		->assertJsonValidationErrors('is_completed');
+
+	$this->actingAs(User::factory()->create(), 'sanctum')
+		->patchJson("/api/v1/cards/{$card->id}", ['is_completed' => true])
+		->assertForbidden();
+
+	$this->assertDatabaseHas('cards', ['id' => $card->id, 'is_completed' => false]);
 });
 
 test('users outside the workspace team cannot create cards', function () {
