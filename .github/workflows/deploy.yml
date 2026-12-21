@@ -36,6 +36,27 @@ jobs:
             - name: Build assets (Vite)
               run: npm run build
 
+            - name: List deployed Toby profile files
+              run: |
+                  node <<'NODE'
+                  const fs = require('node:fs');
+                  const path = require('node:path');
+                  const { execFileSync } = require('node:child_process');
+                  const files = execFileSync('git', ['ls-files', '-z', '--', '.toby'], { encoding: 'utf8' })
+                      .split('\0')
+                      .filter(file => path.posix.dirname(file) === '.toby')
+                      .map(file => path.posix.basename(file))
+                      .filter(file => !file.startsWith('.') && file.endsWith('.md'))
+                      .sort();
+                  for (const file of files) {
+                      if (!fs.lstatSync(path.join('.toby', file)).isFile()) {
+                          throw new Error(`Toby profile must be a regular file: ${file}`);
+                      }
+                  }
+                  fs.mkdirSync('.toby', { recursive: true });
+                  fs.writeFileSync('.toby/.deploy-manifest.json', JSON.stringify(files));
+                  NODE
+
             - name: Write SSH key (base64 secret)
               shell: bash
               env:
