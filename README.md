@@ -59,8 +59,12 @@ to see a newly selected background. Other Unsplash endpoints are unaffected.
 
 `POST /api/v1/toby/chat` accepts JSON such as `{"message":"What experience does Tobias have?"}`
 and returns `{"reply":"..."}`. It is public, limited to 5 requests per minute and
-30 per 24 hours per IP, and does not store conversation history. Each request is
-independent. Limits use Laravel's cache and require a shared cache across servers;
+30 per 24 hours per IP, and does not store conversation history. For follow-up
+questions, optionally include `history` as an array of up to five previous
+`{"user":"...","assistant":"..."}` exchanges, oldest first. User messages are
+limited to 2,000 characters and assistant messages to 8,000 characters. The
+client supplies this history with each request; it is sent to the AI provider
+and is not stored by the API. Limits use Laravel's cache and require a shared cache across servers;
 IP limits can affect shared networks and do not prevent distributed abuse.
 
 Set `TOBY_AI_PROVIDER` to `anthropic`, `openai`, or `openrouter`, set

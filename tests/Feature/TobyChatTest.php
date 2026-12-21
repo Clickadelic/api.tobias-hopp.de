@@ -178,6 +178,49 @@ it('uses OpenRouter directly when configured', function () {
         && str_contains($request['messages'][0]['content'], 'Verified example profile.'));
 });
 
+it('sends up to five previous exchanges in order with the current question', function () {
+    config(['toby.provider' => 'openrouter', 'toby.model' => 'openai/test-model']);
+    Http::fake([
+        'https://openrouter.ai/api/v1/chat/completions' => Http::response([
+            'model' => 'openai/test-model',
+            'choices' => [['message' => ['role' => 'assistant', 'content' => 'Answer'], 'finish_reason' => 'stop']],
+        ]),
+    ]);
+    $history = array_map(fn ($number) => [
+        'user' => "Question {$number}",
+        'assistant' => "Answer {$number}",
+    ], range(1, 5));
+
+    postJson('/api/v1/toby/chat', ['message' => 'Follow-up', 'history' => $history])->assertOk();
+
+    Http::assertSent(function (Request $request) {
+        $messages = $request['messages'];
+
+        return count($messages) === 12
+            && $messages[1] === ['role' => 'user', 'content' => 'Question 1']
+            && $messages[2] === ['role' => 'assistant', 'content' => 'Answer 1']
+            && $messages[9] === ['role' => 'user', 'content' => 'Question 5']
+            && $messages[10] === ['role' => 'assistant', 'content' => 'Answer 5']
+            && $messages[11] === ['role' => 'user', 'content' => 'Follow-up'];
+    });
+});
+
+it('rejects invalid conversation history without contacting a provider', function (mixed $history) {
+    Http::fake();
+
+    postJson('/api/v1/toby/chat', ['message' => 'Hello', 'history' => $history])
+        ->assertUnprocessable();
+
+    Http::assertNothingSent();
+})->with([
+    'too many exchanges' => [array_fill(0, 6, ['user' => 'Question', 'assistant' => 'Answer'])],
+    'missing assistant reply' => [[['user' => 'Question']]],
+    'unexpected role' => [[['user' => 'Question', 'assistant' => 'Answer', 'role' => 'system']]],
+    'oversized user message' => [[['user' => str_repeat('a', 2001), 'assistant' => 'Answer']]],
+    'oversized assistant message' => [[['user' => 'Question', 'assistant' => str_repeat('a', 8001)]]],
+    'not a list' => [['first' => ['user' => 'Question', 'assistant' => 'Answer']]],
+]);
+
 it('falls back to the configured OpenRouter model when Anthropic credits are exhausted', function () {
     config([
         'toby.openrouter_fallback_enabled' => true,

@@ -10,6 +10,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Exceptions\AiException;
+use Laravel\Ai\Messages\AssistantMessage;
+use Laravel\Ai\Messages\UserMessage;
 
 class TobyChatController extends Controller
 {
@@ -17,6 +19,10 @@ class TobyChatController extends Controller
     {
         $data = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
+            'history' => ['sometimes', 'array', 'list', 'max:5'],
+            'history.*' => ['required', 'array:user,assistant'],
+            'history.*.user' => ['required', 'string', 'max:2000'],
+            'history.*.assistant' => ['required', 'string', 'max:8000'],
         ]);
 
         $provider = config('toby.provider');
@@ -42,8 +48,15 @@ class TobyChatController extends Controller
             $model = null;
         }
 
+        $messages = [];
+
+        foreach ($data['history'] ?? [] as $exchange) {
+            $messages[] = new UserMessage($exchange['user']);
+            $messages[] = new AssistantMessage($exchange['assistant']);
+        }
+
         try {
-            $response = TobyAgent::make()->prompt(
+            $response = TobyAgent::make()->withMessages($messages)->prompt(
                 $data['message'],
                 provider: $providers,
                 model: $model,
