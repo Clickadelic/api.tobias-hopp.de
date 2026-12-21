@@ -5,8 +5,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BackgroundImageController;
 use App\Http\Controllers\Api\BoardController;
 use App\Http\Controllers\Api\BoardListController;
-use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CardController;
+use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ContactSubmissionController;
 use App\Http\Controllers\Api\DashboardSettingsController;
 use App\Http\Controllers\Api\MonitorController;
@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\ProfileImageController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\TeamInvitationController;
 use App\Http\Controllers\Api\TeamMemberController;
+use App\Http\Controllers\Api\TobyChatController;
 use App\Http\Controllers\Api\WorkspaceController;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
@@ -53,6 +54,8 @@ Route::prefix('v1')->group(function () {
     Route::get('profile-images/{media}', [ProfileImageController::class, 'show'])->name('profile-images.show');
     Route::post('contact-submissions', [ContactSubmissionController::class, 'store'])
         ->middleware('throttle:10,1');
+    Route::post('toby/chat', [TobyChatController::class, 'store'])
+        ->middleware('throttle:toby');
 
     Route::middleware('throttle:60,1')->group(function () {
         Route::get('unsplash/image/general', [BackgroundImageController::class, 'general']);

@@ -55,6 +55,54 @@ for dashboard backgrounds. These override the seasonal collections for the
 dashboard; clearing the list restores seasonal defaults. Reload the dashboard
 to see a newly selected background. Other Unsplash endpoints are unaffected.
 
+### Toby AI
+
+`POST /api/v1/toby/chat` accepts JSON such as `{"message":"What experience does Tobias have?"}`
+and returns `{"reply":"..."}`. It is public, limited to 5 requests per minute and
+30 per 24 hours per IP, and does not store conversation history. Each request is
+independent. Limits use Laravel's cache and require a shared cache across servers;
+IP limits can affect shared networks and do not prevent distributed abuse.
+
+Set `TOBY_AI_PROVIDER` to `anthropic`, `openai`, or `openrouter`, set
+`TOBY_AI_MODEL` to a valid model ID for that provider, and configure the matching
+`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY` on the server.
+Until all three are configured, Toby returns 503. Claude Code subscriptions,
+promotional credentials or credits may not include API access: verify this with
+Anthropic before relying on them. Never put API keys in frontend code.
+
+Automatic fallback is disabled by default. To enable Anthropic-to-OpenRouter
+fallback, first configure OpenRouter billing controls, then set
+`TOBY_OPENROUTER_FALLBACK_ENABLED=true`, `TOBY_OPENROUTER_FALLBACK_MODEL` to a
+valid OpenRouter model ID, and `OPENROUTER_API_KEY`. The primary provider must be
+`anthropic`; incomplete fallback configuration returns 503. The SDK falls back
+on recognized credit, rate-limit, connection, or availability errors, not on
+invalid credentials or every possible account-lock error. Fallback can incur
+charges and sends the approved profile and visitor message to OpenRouter and
+its selected upstream provider. Verify their privacy and retention policies.
+
+Add approved facts to `.toby/profile.md`, `.toby/skills.md`, `.toby/projects.md`,
+or other Markdown files directly inside `.toby/`. Toby reads them on each request;
+non-Markdown files and subdirectories are ignored. Commit these files to Git and
+deploy changes to publish them. The deployment records the files
+in the release: removed files stop influencing Toby after deployment, although
+the overlay deployment does not erase their old copies from the server. New files
+added directly to a deployed server are not used until included in a deployment.
+`TOBY_PROFILE` remains supported as an additional source and starts empty.
+
+Add only facts approved for public disclosure; these files and each visitor's
+message are sent to the configured AI provider and may be disclosed to visitors.
+Do not put secrets or private information in them. Longer profiles increase input
+tokens and costs on every request. Toby is instructed not to invent facts, but AI
+output must still be reviewed. Inform
+visitors about provider processing and applicable retention before launch, and
+ensure web-server logs, debugging tools, and monitoring do not record messages.
+OpenAI response storage is disabled for Toby requests; provider abuse monitoring
+or other retention may still apply. Rate limits and the 512-token output cap are
+not a spending cap: configure provider-side budget controls before enabling it.
+OpenRouter's spending limits are in USD and do not by themselves guarantee a
+EUR limit after Anthropic promotional credits are exhausted.
+No database migrations are required for Toby's stateless operation.
+
 ### Profile images
 
 Verified users can upload a JPEG, PNG, or WebP profile image of up to 2 MB.
