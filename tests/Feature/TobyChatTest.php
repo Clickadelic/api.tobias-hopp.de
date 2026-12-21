@@ -8,10 +8,13 @@ use Illuminate\Support\Facades\Log;
 
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+$testProfileDirectory = null;
+
+beforeEach(function () use (&$testProfileDirectory) {
     Http::preventStrayRequests();
     $directory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'toby-test-'.bin2hex(random_bytes(16));
     mkdir($directory, 0700);
+    $testProfileDirectory = $directory;
 
     config([
         'toby.provider' => 'anthropic',
@@ -25,8 +28,13 @@ beforeEach(function () {
     ]);
 });
 
-afterEach(function () {
-    $directory = config('toby.profile_directory');
+afterEach(function () use (&$testProfileDirectory) {
+    if ($testProfileDirectory === null) {
+        return;
+    }
+
+    $directory = $testProfileDirectory;
+    $testProfileDirectory = null;
 
     foreach (['profile.md', 'skills.md', 'notes.txt', '.deploy-manifest.json', 'nested/ignored.md'] as $file) {
         $path = $directory.DIRECTORY_SEPARATOR.$file;
@@ -72,7 +80,7 @@ it('sends the approved profile to OpenAI without response storage', function () 
 
     Http::assertSent(fn (Request $request) => $request->url() === 'https://api.openai.com/v1/responses'
         && $request['store'] === false
-        && $request['max_output_tokens'] === 512
+        && $request['max_output_tokens'] === 1024
         && str_contains($request['input'][0]['content'], 'Verified example profile.')
         && $request['input'][1]['content'][0]['text'] === 'Hello');
 });
@@ -91,7 +99,7 @@ it('sends the approved profile to Anthropic with a bounded response', function (
         ->assertExactJson(['reply' => 'Anthropic answer']);
 
     Http::assertSent(fn (Request $request) => $request->url() === 'https://api.anthropic.com/v1/messages'
-        && $request['max_tokens'] === 512
+        && $request['max_tokens'] === 1024
         && str_contains($request['system'], 'Verified example profile.'));
 });
 
@@ -174,7 +182,7 @@ it('uses OpenRouter directly when configured', function () {
 
     Http::assertSent(fn (Request $request) => $request->url() === 'https://openrouter.ai/api/v1/chat/completions'
         && $request['model'] === 'openai/test-model'
-        && $request['max_tokens'] === 512
+        && $request['max_tokens'] === 1024
         && str_contains($request['messages'][0]['content'], 'Verified example profile.'));
 });
 
@@ -242,7 +250,7 @@ it('falls back to the configured OpenRouter model when Anthropic credits are exh
         && $request['model'] === 'test-model');
     Http::assertSent(fn (Request $request) => $request->url() === 'https://openrouter.ai/api/v1/chat/completions'
         && $request['model'] === 'openai/fallback-model'
-        && $request['max_tokens'] === 512
+        && $request['max_tokens'] === 1024
         && str_contains($request['messages'][0]['content'], 'Verified example profile.'));
     Http::assertSentCount(2);
 });

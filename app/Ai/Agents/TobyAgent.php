@@ -10,7 +10,7 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 use RuntimeException;
 
-#[MaxTokens(512)]
+#[MaxTokens(1024)]
 class TobyAgent implements Agent, HasProviderOptions
 {
     use Promptable;
