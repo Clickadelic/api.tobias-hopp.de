@@ -101,7 +101,7 @@ output must still be reviewed. Inform
 visitors about provider processing and applicable retention before launch, and
 ensure web-server logs, debugging tools, and monitoring do not record messages.
 OpenAI response storage is disabled for Toby requests; provider abuse monitoring
-or other retention may still apply. Rate limits and the 512-token output cap are
+or other retention may still apply. Rate limits and the 1,024-token output cap are
 not a spending cap: configure provider-side budget controls before enabling it.
 OpenRouter's spending limits are in USD and do not by themselves guarantee a
 EUR limit after Anthropic promotional credits are exhausted.
