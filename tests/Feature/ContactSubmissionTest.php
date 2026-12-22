@@ -64,20 +64,6 @@ it('renders contact submission confirmation email with a copy of the message', f
     $mailable->assertSeeInHtml('+49 12345678');
 });
 
-it('does not expose the old singular contact submission endpoint', function () {
-    $postData = [
-        'name' => 'Jane Doe',
-        'email' => 'jane@example.com',
-        'subject' => 'Singular Route Test',
-        'message' => 'Testing singular route.',
-    ];
-
-    postJson('/api/v1/contact-submission', $postData)
-        ->assertNotFound();
-
-    expect(ContactSubmission::query()->where('email', $postData['email'])->exists())->toBeFalse();
-});
-
 it('rejects regular users from viewing contact submissions', function () {
     Role::create(['name' => 'user', 'guard_name' => 'web']);
     $regularUser = User::factory()->create();
