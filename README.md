@@ -7,6 +7,8 @@ Personal REST API of Tobias Hopp — powered by Laravel.
 ![Version](https://img.shields.io/badge/version-v1.0.0-blue)
 <!-- version-badge:end -->
 
+<img src="/Screenshot.png" width="100%" height="auto" alt="Toby's Rest API" />
+
 ## Production version
 
 Change the version in the `app-version` marker above (without a leading `v`).
