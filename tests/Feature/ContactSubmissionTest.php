@@ -64,9 +64,7 @@ it('renders contact submission confirmation email with a copy of the message', f
     $mailable->assertSeeInHtml('+49 12345678');
 });
 
-it('saves a contact submission request via singular endpoint', function () {
-    Mail::fake();
-
+it('does not expose the old singular contact submission endpoint', function () {
     $postData = [
         'name' => 'Jane Doe',
         'email' => 'jane@example.com',
@@ -75,9 +73,9 @@ it('saves a contact submission request via singular endpoint', function () {
     ];
 
     postJson('/api/v1/contact-submission', $postData)
-        ->assertCreated();
+        ->assertNotFound();
 
-    expect(ContactSubmission::query()->where('email', $postData['email'])->exists())->toBeTrue();
+    expect(ContactSubmission::query()->where('email', $postData['email'])->exists())->toBeFalse();
 });
 
 it('rejects regular users from viewing contact submissions', function () {
