@@ -2,6 +2,19 @@
 
 Personal REST API of Tobias Hopp — powered by Laravel.
 
+<!-- app-version: 1.0.0 -->
+<!-- version-badge:start -->
+![Version](https://img.shields.io/badge/version-v1.0.0-blue)
+<!-- version-badge:end -->
+
+## Production version
+
+Change the version in the `app-version` marker above (without a leading `v`).
+Run `node scripts/version.mjs install-hook` once per clone. The pre-commit hook
+copies that version to `VERSION`, updates the badge, and stages both files.
+Commit and push to `prod` as usual. The installer will not overwrite an
+existing pre-commit hook.
+
 ## Features
 
 - Registration and login via Laravel Sanctum
