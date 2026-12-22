@@ -2,10 +2,12 @@
 
 ## Education
 
-- Abitur
-- Formation as a multilingual secretary with English, French and Spanish (In German it's called Fremdsprachenkorrespondent)
-- Autodidakt bei Web-Entwicklung, UI-Design und 
+Abitur mit Englisch, Biologie und Sport
+Ausbildung als staatl. zertifzierter Fremdsprachenkorrespondent mit Englisch, Französisch und Spanisch
+Autodidakt bei Web-Entwicklung, UI-Design und Grafik
 
 ## Erfahrung
-- ungefähr 15 Jahre Erfahrung in Web-Development
-- unzählige Projekte umgesetzt, angefangen von Macromedia Flash (2000er Jahre) über WordPress bis hin zu Symfony oder Laravel-Projekten
+ungefähr 15 Jahre Erfahrung in Web-Development
+unzählige Projekte umgesetzt
+stark in konzeptioneller Erstellung
+stark in CI-Branding, Markenidentität, Farbgebung
