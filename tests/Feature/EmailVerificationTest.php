@@ -2,7 +2,7 @@
 
 use App\Mail\NewUserRegisteredMail;
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -95,5 +95,5 @@ it('sends a password reset notification when requested', function () {
         ->assertOk()
         ->assertJsonPath('message', 'If an account exists for that email address, a password reset link has been sent.');
 
-    Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertSentTo($user, ResetPasswordNotification::class);
 });
