@@ -31,14 +31,38 @@ test('public endpoints expose only the selected collection and support random se
     $quote = Quote::factory()->for($owner)->create(['text' => 'Public quote']);
     Quote::factory()->for($other)->create(['text' => 'Other quote']);
 
-    $this->getJson('/api/v1/quotes/tobias')->assertOk()->assertJsonCount(1)
-        ->assertJsonPath('0.id', $quote->id)->assertJsonMissingPath('0.user_id');
+    $this->getJson('/api/v1/quotes/tobias')->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $quote->id)->assertJsonMissingPath('data.0.user_id');
     $this->getJson('/api/v1/quotes/tobias/random')->assertOk()
         ->assertJsonPath('id', $quote->id)->assertJsonMissingPath('user_id');
     $this->getJson('/api/v1/quotes/unknown')->assertNotFound();
     $empty = User::factory()->create(['quote_handle' => 'empty']);
-    $this->getJson("/api/v1/quotes/{$empty->quote_handle}")->assertOk()->assertExactJson([]);
+    $this->getJson("/api/v1/quotes/{$empty->quote_handle}")->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('total', 0);
     $this->getJson("/api/v1/quotes/{$empty->quote_handle}/random")->assertNotFound();
+});
+
+test('public quote collections use bounded pagination with stable ordering and links', function () {
+    $owner = User::factory()->create(['quote_handle' => 'tobias']);
+    $other = User::factory()->create(['quote_handle' => 'other']);
+    Quote::factory()->count(12)->for($owner)->create(['created_at' => now()]);
+    Quote::factory()->count(2)->for($other)->create();
+
+    $this->getJson('/api/v1/quotes/tobias')
+        ->assertOk()->assertJsonCount(10, 'data')->assertJsonPath('total', 12)
+        ->assertJsonPath('current_page', 1)->assertJsonPath('last_page', 2)
+        ->assertJsonPath('per_page', 10)
+        ->assertJsonStructure(['data', 'current_page', 'last_page', 'per_page', 'total', 'links', 'first_page_url', 'last_page_url', 'next_page_url', 'prev_page_url']);
+
+    $first = $this->getJson('/api/v1/quotes/tobias?per_page=5&source=dashboard')->assertOk()
+        ->assertJsonCount(5, 'data')->assertJsonPath('per_page', 5)->assertJsonPath('last_page', 3);
+    $second = $this->getJson('/api/v1/quotes/tobias?per_page=5&page=2')->assertOk()
+        ->assertJsonCount(5, 'data')->assertJsonPath('current_page', 2);
+
+    expect($first->json('next_page_url'))->toContain('per_page=5', 'source=dashboard', 'page=2');
+    expect(array_intersect(array_column($first->json('data'), 'id'), array_column($second->json('data'), 'id')))->toBeEmpty();
+
+    $this->getJson('/api/v1/quotes/tobias?per_page=0')->assertOk()->assertJsonPath('per_page', 1)->assertJsonCount(1, 'data');
+    $this->getJson('/api/v1/quotes/tobias?per_page=100')->assertOk()->assertJsonPath('per_page', 50)->assertJsonCount(12, 'data');
 });
 
 test('guests and unverified users cannot manage collections', function () {
