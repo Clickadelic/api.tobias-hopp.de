@@ -61,4 +61,14 @@ clamped to 1–50. An empty collection returns an empty `data` array.
 the collection is empty or the handle does not exist. Public endpoints are
 rate-limited.
 
+## Pinned board
+
+Verified users can list all boards available through their team memberships with
+`GET /api/v1/boards`. `GET /api/v1/me/pinned-board` returns `{ "board_id": null }`
+or the saved board UUID. Use `PUT /api/v1/me/pinned-board` with the same shape
+to select an accessible board or clear the preference. The preference is
+account-specific, and is cleared if the board is deleted. If team access is
+revoked, the saved ID remains clearable but the board is no longer listed or
+accessible.
+
 For more information, methods and endpoints visit the documentation: https://api.tobias-hopp.de/docs
