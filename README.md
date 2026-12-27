@@ -27,6 +27,7 @@ existing pre-commit hook.
 - Trello-like Todo-boards with Workspaces and Teams
 - Categories for content
 - Contact submission-management
+- Personal quote collections with public API access
 - AI-Agent **Toby** Endpoints
 - user management for admins
 
@@ -43,5 +44,20 @@ existing pre-commit hook.
 - /api/v1/workspaces
 - /api/v1/cards
 - /api/v1/users
+
+## Quotes
+
+Verified users manage their own quotes using `GET/PUT /api/v1/me/quote-handle`
+and the authenticated CRUD endpoints `/api/v1/me/quotes` and
+`/api/v1/me/quotes/{id}`. Set a unique public handle before creating quotes.
+Handles use 3–50 lowercase letters, digits and single hyphens. Changing a
+handle invalidates its previous public URLs.
+
+Quotes contain `text` (required, up to 5,000 characters) and `author`
+(optional, up to 255 characters). All quotes in a collection are publicly
+readable without authentication at `GET /api/v1/quotes/{handle}`.
+`GET /api/v1/quotes/{handle}/random` returns one random quote, or 404 when
+the collection is empty or the handle does not exist. Public endpoints are
+rate-limited.
 
 For more information, methods and endpoints visit the documentation: https://api.tobias-hopp.de/docs
