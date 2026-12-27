@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\MonitorController;
 use App\Http\Controllers\Api\PendingEmailController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProfileImageController;
+use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\TeamInvitationController;
 use App\Http\Controllers\Api\TeamMemberController;
@@ -61,6 +62,8 @@ Route::prefix('v1')->group(function () {
         Route::get('unsplash/image/general', [BackgroundImageController::class, 'general']);
         Route::get('unsplash/image/seasonal', [BackgroundImageController::class, 'seasonal']);
         Route::get('unsplash/image/dashboard', [BackgroundImageController::class, 'dashboard']);
+        Route::get('quotes/{handle}', [QuoteController::class, 'publicIndex']);
+        Route::get('quotes/{handle}/random', [QuoteController::class, 'random']);
     });
 
     // Authenticated
@@ -74,6 +77,9 @@ Route::prefix('v1')->group(function () {
         Route::patch('me', [ProfileController::class, 'update']);
         Route::post('me/email-change', [PendingEmailController::class, 'store'])->middleware('throttle:6,1');
         Route::get('monitor/nextcloud', [MonitorController::class, 'status']);
+        Route::get('me/quote-handle', [QuoteController::class, 'handle']);
+        Route::put('me/quote-handle', [QuoteController::class, 'updateHandle']);
+        Route::apiResource('me/quotes', QuoteController::class);
 
         // Teams
         Route::apiResource('teams', TeamController::class)->except(['show']);
