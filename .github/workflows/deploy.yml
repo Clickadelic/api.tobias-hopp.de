@@ -157,7 +157,11 @@ jobs:
                   rm -f bootstrap/cache/*.php
 
                   # 2. env-Datei
-                  [ -f .env ] || cp .env.template .env
+                  NEW_ENV=false
+                  if [ ! -f .env ]; then
+                    cp .env.template .env
+                    NEW_ENV=true
+                  fi
 
                   # 3. Composer zuerst: Artisan lädt Config-Dateien, die Vendor-Klassen referenzieren können
                   composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
@@ -165,7 +169,9 @@ jobs:
                   # 4. Alte Caches löschen + Artisan
                   php artisan config:clear
                   php artisan view:clear || true
-                  php artisan key:generate --force || true
+                  if [ "$NEW_ENV" = true ]; then
+                    php artisan key:generate --force
+                  fi
                   php artisan migrate --force
                   php artisan db:seed --force
                   php artisan l5-swagger:generate

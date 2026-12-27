@@ -20,7 +20,7 @@ function invitableTeam(User $owner): Team
 function sendInvite(User $owner, Team $team, string $email): string
 {
 	test()->actingAs($owner, 'sanctum')
-		->postJson("/api/v1/teams/{$team->id}/invitations", ['email' => $email])
+		->postJson("/api/v1/teams/{$team->slug}/invitations", ['email' => $email])
 		->assertCreated();
 
 	$token = null;
@@ -54,10 +54,10 @@ test('regular members and outsiders cannot invite', function () {
 	$team->users()->attach($member->getKey(), ['role' => Team::ROLE_MEMBER]);
 
 	$this->actingAs($member, 'sanctum')
-		->postJson("/api/v1/teams/{$team->id}/invitations", ['email' => 'x@example.com'])
+		->postJson("/api/v1/teams/{$team->slug}/invitations", ['email' => 'x@example.com'])
 		->assertForbidden();
 	$this->actingAs(User::factory()->create(), 'sanctum')
-		->postJson("/api/v1/teams/{$team->id}/invitations", ['email' => 'x@example.com'])
+		->postJson("/api/v1/teams/{$team->slug}/invitations", ['email' => 'x@example.com'])
 		->assertForbidden();
 
 	Mail::assertNothingSent();
@@ -69,7 +69,7 @@ test('inviting an existing member is rejected', function () {
 	$team = invitableTeam($owner);
 
 	$this->actingAs($owner, 'sanctum')
-		->postJson("/api/v1/teams/{$team->id}/invitations", ['email' => $owner->email])
+		->postJson("/api/v1/teams/{$team->slug}/invitations", ['email' => $owner->email])
 		->assertUnprocessable();
 });
 
@@ -123,7 +123,7 @@ test('owners can revoke pending invitations', function () {
 	$invitation = TeamInvitation::first();
 
 	$this->actingAs($owner, 'sanctum')
-		->deleteJson("/api/v1/teams/{$team->id}/invitations/{$invitation->id}")
+		->deleteJson("/api/v1/teams/{$team->slug}/invitations/{$invitation->id}")
 		->assertNoContent();
 
 	expect(TeamInvitation::count())->toBe(0);
