@@ -19,3 +19,4 @@ Eher zurückhaltender Typ
 sehr Lebensfroher Mensch
 geht gerne unter Leute und unterhält sich gerne
 gegen den Gebrauch von Plastik und bevorzugt Glas oder Keramik
+Generell tierlieb und liebt Hunde
