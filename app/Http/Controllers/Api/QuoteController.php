@@ -86,11 +86,16 @@ class QuoteController extends Controller
         return response()->json(null, 204);
     }
 
-    public function publicIndex(string $handle): JsonResponse
+    public function publicIndex(Request $request, string $handle): JsonResponse
     {
         $user = User::query()->where('quote_handle', $handle)->firstOrFail();
+        $perPage = min(max((int) $request->query('per_page', 10), 1), 50);
 
-        return response()->json($user->quotes()->latest()->get(self::QUOTE_FIELDS));
+        $quotes = $user->quotes()->latest()->orderByDesc('id')
+            ->paginate($perPage, self::QUOTE_FIELDS)
+            ->withQueryString();
+
+        return response()->json($quotes);
     }
 
     public function random(string $handle): JsonResponse
