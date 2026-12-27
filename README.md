@@ -54,8 +54,11 @@ Handles use 3–50 lowercase letters, digits and single hyphens. Changing a
 handle invalidates its previous public URLs.
 
 Quotes contain `text` (required, up to 5,000 characters) and `author`
-(optional, up to 255 characters). All quotes in a collection are publicly
-readable without authentication at `GET /api/v1/quotes/{handle}`.
+(optional, up to 255 characters). Quotes are publicly readable without
+authentication at `GET /api/v1/quotes/{handle}`. This endpoint returns the
+standard paginator with `data`, top-level pagination fields and `links`.
+Use `page` and `per_page` to navigate; the default page size is 10 and is
+clamped to 1–50. An empty collection returns an empty `data` array.
 `GET /api/v1/quotes/{handle}/random` returns one random quote, or 404 when
 the collection is empty or the handle does not exist. Public endpoints are
 rate-limited.
