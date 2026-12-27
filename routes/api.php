@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ContactSubmissionController;
 use App\Http\Controllers\Api\DashboardSettingsController;
 use App\Http\Controllers\Api\MonitorController;
 use App\Http\Controllers\Api\PendingEmailController;
+use App\Http\Controllers\Api\PinnedBoardController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ProfileImageController;
 use App\Http\Controllers\Api\QuoteController;
@@ -98,6 +99,9 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:10,1');
 
         // Workspaces
+        Route::get('boards', [PinnedBoardController::class, 'index']);
+        Route::get('me/pinned-board', [PinnedBoardController::class, 'show']);
+        Route::put('me/pinned-board', [PinnedBoardController::class, 'update']);
         Route::get('workspaces/{workspace:slug}/boards', [BoardController::class, 'index']);
         Route::post('workspaces/{workspace:slug}/boards', [BoardController::class, 'store']);
         Route::get('workspaces/{workspace:slug}/boards/{board}', [BoardController::class, 'show'])->scopeBindings();
