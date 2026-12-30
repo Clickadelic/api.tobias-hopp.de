@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminUserController;
+use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BackgroundImageController;
 use App\Http\Controllers\Api\BoardController;
@@ -53,6 +54,7 @@ Route::prefix('auth')->group(function () {
 Route::prefix('v1')->group(function () {
 
     // Public
+    Route::post('track', [AnalyticsController::class, 'store'])->middleware('throttle:120,1');
     Route::get('profile-images/{media}', [ProfileImageController::class, 'show'])->name('profile-images.show');
     Route::post('contact-submissions', [ContactSubmissionController::class, 'store'])
         ->middleware('throttle:10,1');
@@ -122,6 +124,7 @@ Route::prefix('v1')->group(function () {
 
         // Admin
         Route::middleware('role:admin')->group(function () {
+            Route::get('analytics', [AnalyticsController::class, 'index']);
             Route::get('dashboard-settings/registration', [DashboardSettingsController::class, 'show']);
             Route::patch('dashboard-settings/registration', [DashboardSettingsController::class, 'update']);
             Route::get('dashboard-settings/unsplash-collections', [DashboardSettingsController::class, 'showUnsplashCollections']);
