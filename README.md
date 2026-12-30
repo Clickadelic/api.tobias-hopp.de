@@ -48,7 +48,8 @@ existing pre-commit hook.
 
 `POST /api/v1/track` accepts a `pageview` event with an HTTP(S) `url` and
 optional `referrer`. The configured sites default to `tobias-hopp.de` and
-`rezeptbuch.tobias-hopp.de`; override them with a comma-separated
+`rezeptbuch.tobias-hopp.de`. Pageviews from `www.tobias-hopp.de` are reported
+under `tobias-hopp.de`. Override the configured sites with a comma-separated
 `ANALYTICS_SITES` environment variable. If adding another domain, also add its
 origin to `config/cors.php`. The public endpoint is rate-limited; domain and
 Origin checks are not authentication and requests can be forged.

@@ -21,9 +21,13 @@ class AnalyticsController extends Controller
         $site = strtolower((string) parse_url($data['url'], PHP_URL_HOST));
         $origin = $request->headers->get('Origin');
         $originHost = $origin ? strtolower((string) parse_url($origin, PHP_URL_HOST)) : null;
+        $canonicalSite = $site === 'www.tobias-hopp.de' && in_array('tobias-hopp.de', config('analytics.sites'), true)
+            ? 'tobias-hopp.de'
+            : $site;
 
-        abort_unless(in_array($site, config('analytics.sites'), true), 422, 'Website is not configured for analytics.');
+        abort_unless(in_array($canonicalSite, config('analytics.sites'), true), 422, 'Website is not configured for analytics.');
         abort_if($origin !== null && $originHost !== $site, 403, 'Origin does not match the tracked website.');
+        $site = $canonicalSite;
 
         $ip = $request->ip();
         $key = config('app.key');
