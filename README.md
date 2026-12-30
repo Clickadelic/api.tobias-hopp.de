@@ -26,6 +26,7 @@ existing pre-commit hook.
 - Categories for content
 - Contact submission-management
 - Personal quote collections with public API access
+- Pageview analytics with an admin-only report
 - AI-Agent **Toby** Endpoints
 - user management for admins
 
@@ -42,6 +43,47 @@ existing pre-commit hook.
 - /api/v1/workspaces
 - /api/v1/cards
 - /api/v1/users
+
+## Analytics
+
+`POST /api/v1/track` accepts a `pageview` event with an HTTP(S) `url` and
+optional `referrer`. The configured sites default to `tobias-hopp.de` and
+`rezeptbuch.tobias-hopp.de`; override them with a comma-separated
+`ANALYTICS_SITES` environment variable. If adding another domain, also add its
+origin to `config/cors.php`. The public endpoint is rate-limited; domain and
+Origin checks are not authentication and requests can be forged.
+
+The API stores the site, URL path, referrer hostname, time and a daily,
+per-site HMAC pseudonym derived from the IP address and user agent using
+`APP_KEY`. It does not store raw IP addresses, raw user agents, URL query
+strings or fragments in the analytics table. Different people sharing a
+network and browser may be counted as one visitor; the same person on
+different days is counted again. `GET /api/v1/analytics` requires a verified
+admin and supports `site` and `days` (7, 30 or 90). Its `visitor_days` field
+is the sum of daily estimates, not unique visitors across the whole period.
+
+Run migrations when deploying. Records older than 12 months are removed by
+the scheduled `analytics:prune` command. Configure the host to run Laravel's
+scheduler every minute, or this deletion will not happen automatically:
+
+```
+* * * * * cd /path/to/api && php artisan schedule:run >> /dev/null 2>&1
+```
+
+The tracker in the sibling analytics project sends an initial pageview; deploy
+it separately and include it on each site only when appropriate for that
+site's consent and privacy requirements:
+
+```html
+<script defer src="https://analytics.tobias-hopp.de/tracker.js"></script>
+```
+
+It does not track SPA navigation or
+API requests. Pseudonymous analytics still processes IP addresses and may
+require consent or other legal safeguards. URL paths can themselves contain
+personal data; avoid tracking sensitive paths. Web server, proxy and application
+logs or backups can retain data independently and need their own retention
+configuration.
 
 ## Quotes
 
