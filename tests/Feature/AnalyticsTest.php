@@ -50,6 +50,65 @@ it('rejects invalid events, unconfigured sites, and mismatched origins', functio
     expect(DB::table('analytics_pageviews')->count())->toBe(0);
 });
 
+it('stores validated attribution and rejects invalid campaign values', function () {
+    $this->postJson('/api/v1/track', [
+        ...analyticsPayload(),
+        'attribution' => ['source' => 'application', 'medium' => 'job_application', 'campaign' => 'haeger'],
+    ])->assertNoContent();
+
+    $this->assertDatabaseHas('analytics_pageviews', [
+        'attribution_source' => 'application',
+        'attribution_medium' => 'job_application',
+        'attribution_campaign' => 'haeger',
+    ]);
+
+    $this->postJson('/api/v1/track', [
+        ...analyticsPayload(),
+        'attribution' => ['source' => 'application', 'campaign' => 'person@example.org'],
+    ])->assertUnprocessable()->assertJsonValidationErrors('attribution.campaign');
+    $this->postJson('/api/v1/track', [
+        ...analyticsPayload(),
+        'attribution' => ['campaign' => 'haeger'],
+    ])->assertUnprocessable()->assertJsonValidationErrors('attribution.source');
+    $this->postJson('/api/v1/track', [
+        ...analyticsPayload(),
+        'attribution' => ['source' => str_repeat('a', 65)],
+    ])->assertUnprocessable()->assertJsonValidationErrors('attribution.source');
+    expect(DB::table('analytics_pageviews')->count())->toBe(1);
+});
+
+it('reports campaign combinations and filters pageviews by exact attribution', function () {
+    $this->travelTo(now()->utc()->setDate(2026, 12, 29)->startOfDay());
+    $this->postJson('/api/v1/track', [
+        ...analyticsPayload(),
+        'attribution' => ['source' => 'application', 'medium' => null, 'campaign' => 'haeger'],
+    ])->assertNoContent();
+    $this->postJson('/api/v1/track', [
+        ...analyticsPayload('https://tobias-hopp.de/portfolio'),
+        'attribution' => ['source' => 'application', 'medium' => null, 'campaign' => 'haeger'],
+    ])->assertNoContent();
+    $this->postJson('/api/v1/track', [
+        ...analyticsPayload('https://tobias-hopp.de/other'),
+        'attribution' => ['source' => 'application', 'medium' => 'job_application', 'campaign' => 'haeger'],
+    ])->assertNoContent();
+    $this->postJson('/api/v1/track', analyticsPayload('https://tobias-hopp.de/direct'))->assertNoContent();
+
+    Role::create(['name' => 'admin', 'guard_name' => 'web']);
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    $this->actingAs($admin, 'sanctum')
+        ->getJson('/api/v1/analytics?site=tobias-hopp.de&days=7&source=application&medium=&campaign=haeger')
+        ->assertOk()
+        ->assertJsonPath('pageviews', 2)
+        ->assertJsonPath('campaigns.0.attribution_source', 'application')
+        ->assertJsonPath('campaigns.0.attribution_medium', null)
+        ->assertJsonPath('campaigns.0.attribution_campaign', 'haeger')
+        ->assertJsonPath('campaigns.0.pageviews', 2)
+        ->assertJsonCount(2, 'campaigns')
+        ->assertJsonCount(2, 'pages')
+        ->assertJsonMissing(['path' => '/other']);
+});
+
 it('groups www pageviews under the main site without weakening origin checks', function () {
     $this->withHeader('Origin', 'https://www.tobias-hopp.de')
         ->postJson('/api/v1/track', analyticsPayload('https://www.tobias-hopp.de/de/'))

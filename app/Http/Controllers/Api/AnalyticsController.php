@@ -16,6 +16,10 @@ class AnalyticsController extends Controller
             'event' => ['required', Rule::in(['pageview'])],
             'url' => ['required', 'string', 'max:2048', 'url:http,https'],
             'referrer' => ['nullable', 'string', 'max:2048', 'url:http,https'],
+            'attribution' => ['sometimes', 'array:source,medium,campaign'],
+            'attribution.source' => ['required_with:attribution', 'string', 'max:64', 'regex:/\A[a-zA-Z0-9_-]+\z/'],
+            'attribution.medium' => ['nullable', 'string', 'max:64', 'regex:/\A[a-zA-Z0-9_-]+\z/'],
+            'attribution.campaign' => ['nullable', 'string', 'max:64', 'regex:/\A[a-zA-Z0-9_-]+\z/'],
         ]);
 
         $site = strtolower((string) parse_url($data['url'], PHP_URL_HOST));
@@ -41,6 +45,9 @@ class AnalyticsController extends Controller
             'site' => $site,
             'path' => parse_url($data['url'], PHP_URL_PATH) ?: '/',
             'referrer' => $referrer ? strtolower($referrer) : null,
+            'attribution_source' => $data['attribution']['source'] ?? null,
+            'attribution_medium' => $data['attribution']['medium'] ?? null,
+            'attribution_campaign' => $data['attribution']['campaign'] ?? null,
             'visitor_hash' => hash_hmac('sha256', $visitor, $key),
             'visit_date' => $now->toDateString(),
             'created_at' => $now,
@@ -54,6 +61,9 @@ class AnalyticsController extends Controller
         $data = $request->validate([
             'site' => ['sometimes', 'required', Rule::in(config('analytics.sites'))],
             'days' => ['sometimes', 'integer', Rule::in([7, 30, 90])],
+            'source' => ['sometimes', 'required', 'string', 'max:64', 'regex:/\A[a-zA-Z0-9_-]+\z/'],
+            'medium' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/\A[a-zA-Z0-9_-]+\z/'],
+            'campaign' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/\A[a-zA-Z0-9_-]+\z/'],
         ]);
 
         $days = (int) ($data['days'] ?? 30);
@@ -64,6 +74,21 @@ class AnalyticsController extends Controller
             ->where('site', $site)
             ->where('visit_date', '>=', $start->toDateString())
             ->where('visit_date', '<=', now()->utc()->toDateString());
+
+        $campaigns = (clone $pageviews)
+            ->whereNotNull('attribution_source')
+            ->select('attribution_source', 'attribution_medium', 'attribution_campaign')
+            ->selectRaw('COUNT(*) as pageviews')
+            ->groupBy('attribution_source', 'attribution_medium', 'attribution_campaign')
+            ->orderByDesc('pageviews')
+            ->limit(100)
+            ->get();
+
+        foreach (['source', 'medium', 'campaign'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $pageviews->where('attribution_'.$field, $data[$field]);
+            }
+        }
 
         $daily = (clone $pageviews)
             ->select('visit_date')
@@ -98,6 +123,7 @@ class AnalyticsController extends Controller
             'daily' => $daily,
             'pages' => $pages,
             'referrers' => $referrers,
+            'campaigns' => $campaigns,
         ]);
     }
 }
