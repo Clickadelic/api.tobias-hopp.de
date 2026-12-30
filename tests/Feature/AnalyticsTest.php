@@ -50,6 +50,25 @@ it('rejects invalid events, unconfigured sites, and mismatched origins', functio
     expect(DB::table('analytics_pageviews')->count())->toBe(0);
 });
 
+it('groups www pageviews under the main site without weakening origin checks', function () {
+    $this->withHeader('Origin', 'https://www.tobias-hopp.de')
+        ->postJson('/api/v1/track', analyticsPayload('https://www.tobias-hopp.de/de/'))
+        ->assertNoContent()
+        ->assertHeader('Access-Control-Allow-Origin', 'https://www.tobias-hopp.de');
+
+    expect(DB::table('analytics_pageviews')->value('site'))->toBe('tobias-hopp.de');
+
+    $this->withHeader('Origin', 'https://tobias-hopp.de')
+        ->postJson('/api/v1/track', analyticsPayload('https://www.tobias-hopp.de/de/'))
+        ->assertForbidden();
+
+    config(['analytics.sites' => ['rezeptbuch.tobias-hopp.de']]);
+    $this->withHeader('Origin', 'https://www.tobias-hopp.de')
+        ->postJson('/api/v1/track', analyticsPayload('https://www.tobias-hopp.de/de/'))
+        ->assertUnprocessable();
+    expect(DB::table('analytics_pageviews')->count())->toBe(1);
+});
+
 it('allows configured websites through browser CORS preflight', function () {
     $this->call('OPTIONS', '/api/v1/track', server: [
         'HTTP_ORIGIN' => 'https://rezeptbuch.tobias-hopp.de',
