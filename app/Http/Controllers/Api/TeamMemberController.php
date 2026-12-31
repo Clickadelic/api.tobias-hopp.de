@@ -10,9 +10,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: "Team Members", description: "Team membership and ownership")]
 class TeamMemberController extends Controller
 {
+	#[OA\Post(path: "/api/v1/teams/{team}/transfer-ownership", summary: "Transfer team ownership", security: [["sanctum" => []]], tags: ["Team Members"], parameters: [new OA\Parameter(name: "team", in: "path", required: true, schema: new OA\Schema(type: "string"))], requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ["user_id"], properties: [new OA\Property(property: "user_id", type: "string", format: "uuid")])), responses: [new OA\Response(response: 200, description: "Ownership transferred"), new OA\Response(response: 422, description: "Invalid target", content: new OA\JsonContent(ref: "#/components/schemas/ValidationError"))])]
 	public function transferOwnership(Request $request, Team $team)
 	{
 		Gate::authorize('manageMembers', $team);
@@ -32,6 +35,7 @@ class TeamMemberController extends Controller
 		return response()->json($team->load('users:id,name'));
 	}
 
+	#[OA\Patch(path: "/api/v1/teams/{team}/members/{user}", summary: "Update a team member role", security: [["sanctum" => []]], tags: ["Team Members"], parameters: [new OA\Parameter(name: "team", in: "path", required: true, schema: new OA\Schema(type: "string")), new OA\Parameter(name: "user", in: "path", required: true, schema: new OA\Schema(type: "string", format: "uuid"))], requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ["role"], properties: [new OA\Property(property: "role", type: "string", enum: ["owner", "member"])])), responses: [new OA\Response(response: 200, description: "Member updated"), new OA\Response(response: 422, description: "Role update rejected", content: new OA\JsonContent(ref: "#/components/schemas/ValidationError"))])]
 	public function update(Request $request, Team $team, User $user)
 	{
 		Gate::authorize('manageMembers', $team);
@@ -48,6 +52,7 @@ class TeamMemberController extends Controller
 		return response()->json($team->load('users:id,name'));
 	}
 
+	#[OA\Delete(path: "/api/v1/teams/{team}/members/{user}", summary: "Remove a team member", security: [["sanctum" => []]], tags: ["Team Members"], parameters: [new OA\Parameter(name: "team", in: "path", required: true, schema: new OA\Schema(type: "string")), new OA\Parameter(name: "user", in: "path", required: true, schema: new OA\Schema(type: "string", format: "uuid"))], responses: [new OA\Response(response: 204, description: "Member removed"), new OA\Response(response: 404, description: "Member not found")])]
 	public function destroy(Request $request, Team $team, User $user)
 	{
 		$isSelf = $request->user()->is($user);

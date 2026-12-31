@@ -12,9 +12,29 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Exceptions\AiException;
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\UserMessage;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: "Toby AI", description: "Conversational endpoint for Toby")]
 class TobyChatController extends Controller
 {
+    #[OA\Post(
+        path: "/api/v1/toby/chat",
+        summary: "Send a message to Toby",
+        tags: ["Toby AI"],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ["message"], properties: [
+            new OA\Property(property: "message", type: "string", maxLength: 2000),
+            new OA\Property(property: "history", type: "array", maxItems: 5, items: new OA\Items(type: "object", properties: [
+                new OA\Property(property: "user", type: "string", maxLength: 2000),
+                new OA\Property(property: "assistant", type: "string", maxLength: 8000),
+            ])),
+        ])),
+        responses: [
+            new OA\Response(response: 200, description: "Toby reply", content: new OA\JsonContent(properties: [new OA\Property(property: "reply", type: "string")])),
+            new OA\Response(response: 422, description: "Validation error", content: new OA\JsonContent(ref: "#/components/schemas/ValidationError")),
+            new OA\Response(response: 502, description: "AI provider unavailable"),
+            new OA\Response(response: 503, description: "Toby is not configured"),
+        ]
+    )]
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([

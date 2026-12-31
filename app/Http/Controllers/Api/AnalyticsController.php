@@ -7,9 +7,32 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: "Analytics", description: "Page-view tracking and analytics reporting")]
 class AnalyticsController extends Controller
 {
+    #[OA\Post(
+        path: "/api/v1/track",
+        summary: "Track a page view",
+        tags: ["Analytics"],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ["event", "url"], properties: [
+            new OA\Property(property: "event", type: "string", enum: ["pageview"]),
+            new OA\Property(property: "url", type: "string", format: "uri"),
+            new OA\Property(property: "referrer", type: "string", format: "uri", nullable: true),
+            new OA\Property(property: "attribution", type: "object", properties: [
+                new OA\Property(property: "source", type: "string"),
+                new OA\Property(property: "medium", type: "string", nullable: true),
+                new OA\Property(property: "campaign", type: "string", nullable: true),
+            ]),
+        ])),
+        responses: [
+            new OA\Response(response: 204, description: "Page view recorded"),
+            new OA\Response(response: 403, description: "Origin does not match the tracked website"),
+            new OA\Response(response: 422, description: "Invalid or unconfigured website", content: new OA\JsonContent(ref: "#/components/schemas/ValidationError")),
+            new OA\Response(response: 503, description: "Analytics is not configured"),
+        ]
+    )]
     public function store(Request $request): Response
     {
         $data = $request->validate([
@@ -56,6 +79,25 @@ class AnalyticsController extends Controller
         return response()->noContent();
     }
 
+    #[OA\Get(
+        path: "/api/v1/analytics",
+        summary: "Get analytics report",
+        security: [["sanctum" => []]],
+        tags: ["Analytics"],
+        parameters: [
+            new OA\Parameter(name: "site", in: "query", schema: new OA\Schema(type: "string")),
+            new OA\Parameter(name: "days", in: "query", schema: new OA\Schema(type: "integer", enum: [7, 30, 90])),
+            new OA\Parameter(name: "source", in: "query", schema: new OA\Schema(type: "string")),
+            new OA\Parameter(name: "medium", in: "query", schema: new OA\Schema(type: "string")),
+            new OA\Parameter(name: "campaign", in: "query", schema: new OA\Schema(type: "string")),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Analytics report"),
+            new OA\Response(response: 401, description: "Unauthenticated", content: new OA\JsonContent(ref: "#/components/schemas/Message")),
+            new OA\Response(response: 403, description: "Not an admin or email not verified"),
+            new OA\Response(response: 503, description: "No analytics websites are configured"),
+        ]
+    )]
     public function index(Request $request)
     {
         $data = $request->validate([
