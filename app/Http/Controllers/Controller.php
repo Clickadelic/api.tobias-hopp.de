@@ -63,6 +63,86 @@ use OpenApi\Attributes as OA;
 		new OA\Property(property: "season", type: "string", enum: ["spring", "summer", "autumn", "winter"], description: "Only on the seasonal endpoint."),
 	]
 )]
+#[OA\Schema(
+	schema: "Workspace",
+	properties: [
+		new OA\Property(property: "uuid", type: "string", format: "uuid"),
+		new OA\Property(property: "team_id", type: "string", format: "uuid"),
+		new OA\Property(property: "name", type: "string"),
+		new OA\Property(property: "slug", type: "string"),
+		new OA\Property(property: "description", type: "string", nullable: true),
+		new OA\Property(property: "created_at", type: "string", format: "date-time"),
+		new OA\Property(property: "updated_at", type: "string", format: "date-time"),
+	]
+)]
+#[OA\Schema(
+	schema: "Board",
+	properties: [
+		new OA\Property(property: "id", type: "string", format: "uuid"),
+		new OA\Property(property: "workspace_id", type: "string", format: "uuid"),
+		new OA\Property(property: "name", type: "string"),
+		new OA\Property(property: "description", type: "string", nullable: true),
+		new OA\Property(property: "position", type: "integer"),
+	]
+)]
+#[OA\Schema(
+	schema: "BoardList",
+	properties: [
+		new OA\Property(property: "id", type: "string", format: "uuid"),
+		new OA\Property(property: "board_id", type: "string", format: "uuid"),
+		new OA\Property(property: "name", type: "string"),
+		new OA\Property(property: "position", type: "integer"),
+		new OA\Property(property: "color", type: "string", enum: ["slate", "red", "orange", "amber", "green", "teal", "blue", "indigo", "violet", "pink"]),
+	]
+)]
+#[OA\Schema(
+	schema: "Card",
+	properties: [
+		new OA\Property(property: "id", type: "string", format: "uuid"),
+		new OA\Property(property: "board_list_id", type: "string", format: "uuid"),
+		new OA\Property(property: "title", type: "string"),
+		new OA\Property(property: "description", type: "string", nullable: true),
+		new OA\Property(property: "position", type: "integer"),
+		new OA\Property(property: "is_completed", type: "boolean"),
+	]
+)]
+#[OA\Schema(
+	schema: "Team",
+	properties: [
+		new OA\Property(property: "id", type: "string", format: "uuid"),
+		new OA\Property(property: "name", type: "string"),
+		new OA\Property(property: "slug", type: "string"),
+	]
+)]
+#[OA\Schema(
+	schema: "TeamInvitation",
+	properties: [
+		new OA\Property(property: "id", type: "string", format: "uuid"),
+		new OA\Property(property: "team_id", type: "string", format: "uuid"),
+		new OA\Property(property: "email", type: "string", format: "email"),
+		new OA\Property(property: "role", type: "string", enum: ["owner", "member"]),
+		new OA\Property(property: "expires_at", type: "string", format: "date-time"),
+	]
+)]
+#[OA\Schema(
+	schema: "Category",
+	properties: [
+		new OA\Property(property: "id", type: "string", format: "uuid"),
+		new OA\Property(property: "name", type: "string"),
+		new OA\Property(property: "slug", type: "string"),
+		new OA\Property(property: "type", type: "string"),
+	]
+)]
+#[OA\Schema(
+	schema: "Quote",
+	properties: [
+		new OA\Property(property: "id", type: "string", format: "uuid"),
+		new OA\Property(property: "text", type: "string"),
+		new OA\Property(property: "author", type: "string", nullable: true),
+		new OA\Property(property: "created_at", type: "string", format: "date-time"),
+		new OA\Property(property: "updated_at", type: "string", format: "date-time"),
+	]
+)]
 #[OA\Get(
 	path: "/api/v1/me",
 	summary: "Get the authenticated user",
