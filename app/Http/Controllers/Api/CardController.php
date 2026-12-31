@@ -10,9 +10,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: "Cards", description: "Cards within board lists")]
 class CardController extends Controller
 {
+	#[OA\Post(path: "/api/v1/board-lists/{boardList}/cards", summary: "Create a card", security: [["sanctum" => []]], tags: ["Cards"], parameters: [new OA\Parameter(name: "boardList", in: "path", required: true, schema: new OA\Schema(type: "string", format: "uuid"))], requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ["title"], properties: [new OA\Property(property: "title", type: "string", maxLength: 255), new OA\Property(property: "description", type: "string", maxLength: 5000, nullable: true), new OA\Property(property: "position", type: "integer", minimum: 0)])), responses: [new OA\Response(response: 201, description: "Card created", content: new OA\JsonContent(ref: "#/components/schemas/Card")), new OA\Response(response: 422, description: "Validation error", content: new OA\JsonContent(ref: "#/components/schemas/ValidationError"))])]
 	public function store(Request $request, BoardList $boardList): JsonResponse
 	{
 		Gate::authorize('view', $boardList->board);
@@ -32,6 +35,7 @@ class CardController extends Controller
 		return response()->json($card, 201);
 	}
 
+	#[OA\Post(path: "/api/v1/cards/{card}/move", summary: "Move a card", security: [["sanctum" => []]], tags: ["Cards"], parameters: [new OA\Parameter(name: "card", in: "path", required: true, schema: new OA\Schema(type: "string", format: "uuid"))], requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ["board_list_id", "position"], properties: [new OA\Property(property: "board_list_id", type: "string", format: "uuid"), new OA\Property(property: "position", type: "integer", minimum: 0)])), responses: [new OA\Response(response: 200, description: "Card moved"), new OA\Response(response: 422, description: "Destination is invalid", content: new OA\JsonContent(ref: "#/components/schemas/ValidationError"))])]
 	public function move(Request $request, Card $card): JsonResponse
 	{
 		$sourceList = $card->boardList;
@@ -116,6 +120,7 @@ class CardController extends Controller
 		return response()->json($card->fresh());
 	}
 
+	#[OA\Patch(path: "/api/v1/cards/{card}", summary: "Update a card", security: [["sanctum" => []]], tags: ["Cards"], parameters: [new OA\Parameter(name: "card", in: "path", required: true, schema: new OA\Schema(type: "string", format: "uuid"))], requestBody: new OA\RequestBody(content: new OA\JsonContent(properties: [new OA\Property(property: "title", type: "string", maxLength: 255), new OA\Property(property: "description", type: "string", maxLength: 5000, nullable: true), new OA\Property(property: "is_completed", type: "boolean")])), responses: [new OA\Response(response: 200, description: "Card updated")])]
 	public function update(Request $request, Card $card): JsonResponse
 	{
 		Gate::authorize('update', $card->boardList->board);
@@ -131,6 +136,7 @@ class CardController extends Controller
 		return response()->json($card);
 	}
 
+	#[OA\Delete(path: "/api/v1/cards/{card}", summary: "Delete a card", security: [["sanctum" => []]], tags: ["Cards"], parameters: [new OA\Parameter(name: "card", in: "path", required: true, schema: new OA\Schema(type: "string", format: "uuid"))], responses: [new OA\Response(response: 204, description: "Card deleted"), new OA\Response(response: 403, description: "Forbidden")])]
 	public function destroy(Card $card): JsonResponse
 	{
 		Gate::authorize('update', $card->boardList->board);
